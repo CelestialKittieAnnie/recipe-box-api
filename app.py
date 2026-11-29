@@ -1,3 +1,4 @@
+from functools import wraps
 import jwt
 from datetime import datetime, timedelta, timezone
 """Recipe Box API — BE104 course skeleton.
@@ -71,7 +72,32 @@ def get_recipe(recipe_id):
     return jsonify(recipe_to_dict(row))
 
 
+def require_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return jsonify({"error": "unauthorized", "message": "Missing Authorization header"}), 401
+
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return jsonify({"error": "unauthorized", "message": "Invalid Authorization header format. Expected: Bearer <token>"}), 401
+
+        token = parts[1]
+        try:
+            payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+            g.current_user_id = int(payload["sub"])
+        except jwt.ExpiredSignatureError:
+            return jsonify({"error": "unauthorized", "message": "Token has expired"}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
+
+        return f(*args, **kwargs)
+    return decorated
+
+
 @app.post("/recipes")
+@require_auth
 def create_recipe():
     data = request.get_json(silent=True)
     if not data or not data.get("title") or not data.get("ingredients"):
@@ -98,6 +124,7 @@ def create_recipe():
 
 
 @app.patch("/recipes/<int:recipe_id>")
+@require_auth
 def update_recipe(recipe_id):
     data = request.get_json(silent=True)
     if not data:
@@ -130,6 +157,7 @@ def update_recipe(recipe_id):
 
 
 @app.delete("/recipes/<int:recipe_id>")
+@require_auth
 def delete_recipe(recipe_id):
     db = get_db()
     cur = db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
