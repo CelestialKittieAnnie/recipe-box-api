@@ -82,6 +82,8 @@ def create_recipe():
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         g.current_user_id = int(payload["sub"])
+    except jwt.ExpiredSignatureError:
+        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
     except jwt.InvalidTokenError:
         return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
     data = request.get_json(silent=True)
@@ -118,6 +120,8 @@ def update_recipe(recipe_id):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         g.current_user_id = int(payload["sub"])
+    except jwt.ExpiredSignatureError:
+        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
     except jwt.InvalidTokenError:
         return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
     data = request.get_json(silent=True)
@@ -160,6 +164,8 @@ def delete_recipe(recipe_id):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         g.current_user_id = int(payload["sub"])
+    except jwt.ExpiredSignatureError:
+        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
     except jwt.InvalidTokenError:
         return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
     db = get_db()
