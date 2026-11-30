@@ -73,21 +73,30 @@ def get_recipe(recipe_id):
     return jsonify(recipe_to_dict(row))
 
 
-@app.post("/recipes")
-def create_recipe():
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return jsonify({"error": "unauthorized", "message": "Missing or invalid Authorization header"}), 401
+def require_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return jsonify({"error": "unauthorized", "message": "Missing or invalid Authorization header"}), 401
 
-    token = auth_header.split(" ")[1]
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        g.current_user_id = int(payload["sub"])
-        g.current_user_role = payload.get("role", "user")
-    except jwt.ExpiredSignatureError:
-        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
-    except jwt.InvalidTokenError:
-        return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
+        token = auth_header.split(" ")[1]
+        try:
+            payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+            g.current_user_id = int(payload["sub"])
+            g.current_user_role = payload.get("role", "user")
+        except jwt.ExpiredSignatureError:
+            return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
+
+        return f(*args, **kwargs)
+    return decorated
+
+
+@app.post("/recipes")
+@require_auth
+def create_recipe():
     data = request.get_json(silent=True)
     if not data or not data.get("title") or not data.get("ingredients"):
         return jsonify({"error": "title and ingredients are required"}), 400
@@ -114,21 +123,8 @@ def create_recipe():
 
 
 @app.patch("/recipes/<int:recipe_id>")
+@require_auth
 def update_recipe(recipe_id):
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return jsonify({"error": "unauthorized", "message": "Missing or invalid Authorization header"}), 401
-
-    token = auth_header.split(" ")[1]
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        g.current_user_id = int(payload["sub"])
-        g.current_user_role = payload.get("role", "user")
-    except jwt.ExpiredSignatureError:
-        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
-    except jwt.InvalidTokenError:
-        return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
-
     db = get_db()
     existing = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
     if existing is None:
@@ -166,35 +162,20 @@ def update_recipe(recipe_id):
     ).fetchone()
     return jsonify(recipe_to_dict(row))
 
+
 @app.delete("/recipes/<int:recipe_id>")
+@require_auth
 def delete_recipe(recipe_id):
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return jsonify({"error": "unauthorized", "message": "Missing or invalid Authorization header"}), 401
-
-    token = auth_header.split(" ")[1]
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        g.current_user_id = int(payload["sub"])
-        g.current_user_role = payload.get("role", "user")
-    except jwt.ExpiredSignatureError:
-        return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
-    except jwt.InvalidTokenError:
-        return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
-
     db = get_db()
     existing = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
     if existing is None:
         return jsonify({"error": "recipe not found"}), 404
 
-    # Authorization check: owner OR admin
     if existing["owner_id"] != g.current_user_id and g.current_user_role != "admin":
         return jsonify({"error": "forbidden", "message": "You cannot modify this recipe"}), 403
 
     cur = db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
     db.commit()
-    if cur.rowcount == 0:
-        return jsonify({"error": "recipe not found"}), 404
     return "", 204
 
 @app.post("/register")
