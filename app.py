@@ -48,6 +48,7 @@ def recipe_to_dict(row):
         "ingredients": row["ingredients"],
         "instructions": row["instructions"],
         "is_public": bool(row["is_public"]),
+        "owner_id": row["owner_id"],
     }
 
 
@@ -92,13 +93,14 @@ def create_recipe():
     db = get_db()
     try:
         cur = db.execute(
-            "INSERT INTO recipes (title, ingredients, instructions, is_public)"
-            " VALUES (?, ?, ?, ?)",
+            "INSERT INTO recipes (title, ingredients, instructions, is_public, owner_id)"
+            " VALUES (?, ?, ?, ?, ?)",
             (
                 data["title"],
                 data["ingredients"],
                 data.get("instructions", ""),
                 1 if data.get("is_public", True) else 0,
+                g.current_user_id,
             ),
         )
         db.commit()
@@ -124,9 +126,19 @@ def update_recipe(recipe_id):
         return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
     except jwt.InvalidTokenError:
         return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
+
+    db = get_db()
+    existing = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+    if existing is None:
+        return jsonify({"error": "recipe not found"}), 404
+
+    if existing["owner_id"] != g.current_user_id:
+        return jsonify({"error": "forbidden", "message": "You do not own this recipe"}), 403
+
     data = request.get_json(silent=True)
     if not data:
         return jsonify({"error": "a JSON body is required"}), 400
+
     fields, values = [], []
     for column in ("title", "ingredients", "instructions"):
         if column in data:
@@ -137,22 +149,20 @@ def update_recipe(recipe_id):
         values.append(1 if data["is_public"] else 0)
     if not fields:
         return jsonify({"error": "nothing to update"}), 400
-    values.append(recipe_id)
-    db = get_db()
+
+    values.extend([recipe_id, g.current_user_id])
     try:
         cur = db.execute(
-            f"UPDATE recipes SET {', '.join(fields)} WHERE id = ?", values
+            f"UPDATE recipes SET {', '.join(fields)} WHERE id = ? AND owner_id = ?", values
         )
         db.commit()
     except sqlite3.IntegrityError:
         return jsonify({"error": "a recipe with that title already exists"}), 409
-    if cur.rowcount == 0:
-        return jsonify({"error": "recipe not found"}), 404
+
     row = db.execute(
         "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
     ).fetchone()
     return jsonify(recipe_to_dict(row))
-
 
 @app.delete("/recipes/<int:recipe_id>")
 def delete_recipe(recipe_id):
@@ -168,13 +178,21 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "unauthorized", "message": "Token has expired, please log in again"}), 401
     except jwt.InvalidTokenError:
         return jsonify({"error": "unauthorized", "message": "Invalid token"}), 401
+
     db = get_db()
-    cur = db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
+    existing = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
+    if existing is None:
+        return jsonify({"error": "recipe not found"}), 404
+
+    # Ownership check: only the creator may delete their recipe
+    if existing["owner_id"] != g.current_user_id:
+        return jsonify({"error": "forbidden", "message": "You do not own this recipe"}), 403
+
+    cur = db.execute("DELETE FROM recipes WHERE id = ? AND owner_id = ?", (recipe_id, g.current_user_id))
     db.commit()
     if cur.rowcount == 0:
         return jsonify({"error": "recipe not found"}), 404
     return "", 204
-
 
 @app.post("/register")
 def register():
