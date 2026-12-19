@@ -5,6 +5,7 @@ from flask import Flask, jsonify
 
 from app.config import CONFIG_MAP
 from app.db import close_db, init_db
+from app.extensions import db
 
 load_dotenv()
 
@@ -18,6 +19,7 @@ def create_app(config_name: str = "development"):
     app = Flask(__name__)
     app.config.from_object(CONFIG_MAP[config_name])
 
+    db.init_app(app)
     init_db(app)
     app.teardown_appcontext(close_db)
 

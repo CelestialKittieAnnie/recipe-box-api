@@ -7,6 +7,8 @@ load_dotenv()
 class Config:
     JWT_SECRET = os.environ["JWT_SECRET"]
     DATABASE = os.environ["DATABASE_PATH"]
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(os.environ['DATABASE_PATH'])}"
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
     TESTING = False
 
