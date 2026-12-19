@@ -1,14 +1,18 @@
-# 2 environment-dependent values (DEBUG, DATABASE) + TESTING flag configured across environments
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class Config:
-    DEBUG = False
+    JWT_SECRET = os.environ["JWT_SECRET"]
+    DATABASE = os.environ["DATABASE_PATH"]
+    DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
     TESTING = False
-    DATABASE = "recipes.db"
 
 
 class DevelopmentConfig(Config):
-    DEBUG = True
+    pass
 
 
 class TestingConfig(Config):
