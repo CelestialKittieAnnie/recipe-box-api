@@ -1,17 +1,30 @@
 import sqlite3
 
+from app.models import Recipe
 from app.recipes import data as recipes_data
 
 
+def _recipe_to_dict(recipe: Recipe) -> dict:
+    return {
+        "id": recipe.id,
+        "title": recipe.title,
+        "ingredients": recipe.ingredients,
+        "instructions": recipe.instructions,
+        "is_public": bool(recipe.is_public),
+        "owner_id": recipe.owner_id,
+    }
+
+
 def list_recipes():
-    return recipes_data.get_all_recipes()
+    recipes = Recipe.query.order_by(Recipe.id).all()
+    return [_recipe_to_dict(r) for r in recipes]
 
 
 def get_recipe(recipe_id: int):
-    recipe = recipes_data.get_recipe_by_id(recipe_id)
+    recipe = Recipe.query.filter_by(id=recipe_id).first()
     if recipe is None:
         return None, ({"error": "recipe not found"}, 404)
-    return recipe, None
+    return _recipe_to_dict(recipe), None
 
 
 def create_recipe(data: dict | None, user_id: int):
