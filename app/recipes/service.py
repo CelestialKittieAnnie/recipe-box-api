@@ -11,6 +11,7 @@ def _recipe_to_dict(recipe: Recipe) -> dict:
         "ingredients": recipe.ingredients,
         "instructions": recipe.instructions,
         "is_public": bool(recipe.is_public),
+        "prep_time": recipe.prep_time,
         "owner_id": recipe.owner_id,
     }
 
