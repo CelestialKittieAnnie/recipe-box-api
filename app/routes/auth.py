@@ -4,7 +4,8 @@ import sqlite3
 from flask import Blueprint, jsonify, request
 import jwt
 
-from app import JWT_SECRET, get_db
+from app import JWT_SECRET
+from app.db import get_db
 from auth import hash_password, verify_password
 
 auth_bp = Blueprint("auth", __name__)
