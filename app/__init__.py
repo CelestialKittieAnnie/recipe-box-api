@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify
 
 from app.config import CONFIG_MAP
-from app.extensions import cache, db, migrate
+from app.extensions import cache, db, limiter, migrate
 
 load_dotenv()
 
@@ -21,6 +21,7 @@ def create_app(config_name: str = "development"):
     db.init_app(app)
     migrate.init_app(app, db)
     cache.init_app(app)
+    limiter.init_app(app)
 
     @app.get("/")
     def hello():

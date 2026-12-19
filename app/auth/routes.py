@@ -3,9 +3,11 @@ from flask import g, jsonify, request
 from app.auth import auth_bp
 from app.auth.decorators import require_auth
 from app.auth import service as auth_service
+from app.extensions import limiter
 
 
 @auth_bp.post("/register")
+@limiter.limit("5 per hour")
 def register():
     result, err = auth_service.register_user(request.get_json(silent=True))
     if err:
@@ -15,6 +17,7 @@ def register():
 
 
 @auth_bp.post("/login")
+@limiter.limit("10 per minute")
 def login():
     result, err = auth_service.login_user(request.get_json(silent=True))
     if err:
