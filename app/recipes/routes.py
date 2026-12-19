@@ -1,11 +1,13 @@
 from flask import g, jsonify, request
 
 from app.auth.decorators import require_auth
+from app.extensions import cache
 from app.recipes import recipes_bp
 from app.recipes import service as recipes_service
 
 
 @recipes_bp.get("/recipes")
+@cache.cached(timeout=60)
 def list_recipes():
     return jsonify(recipes_service.list_recipes())
 

@@ -9,6 +9,8 @@ class Config:
     DATABASE = os.environ["DATABASE_PATH"]
     SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(os.environ['DATABASE_PATH'])}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    CACHE_TYPE = "SimpleCache"
+    CACHE_DEFAULT_TIMEOUT = 60
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
     TESTING = False
 
