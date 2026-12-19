@@ -1,8 +1,10 @@
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
+migrate = Migrate()
 
 
 @event.listens_for(Engine, "connect")
