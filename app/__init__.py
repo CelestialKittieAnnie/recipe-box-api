@@ -25,8 +25,8 @@ def create_app(config_name: str = "development"):
     def hello():
         return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
 
-    from app.routes.auth import auth_bp
-    from app.routes.recipes import recipes_bp
+    from app.auth import auth_bp
+    from app.recipes import recipes_bp
 
     app.register_blueprint(auth_bp, url_prefix="")
     app.register_blueprint(recipes_bp, url_prefix="")
