@@ -1,10 +1,11 @@
 import sqlite3
 
 from app import create_app
-from app.db import init_db
+from app.extensions import db
 
 app = create_app("testing")
-init_db(app)
+with app.app_context():
+    db.create_all()
 
 with app.test_client() as client:
     reg_res = client.post(
