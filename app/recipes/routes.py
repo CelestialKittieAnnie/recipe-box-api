@@ -7,7 +7,7 @@ from app.recipes import service as recipes_service
 
 
 @recipes_bp.get("/recipes")
-@cache.cached(timeout=60)
+@cache.cached(timeout=60, key_prefix="recipes_list")
 def list_recipes():
     return jsonify(recipes_service.list_recipes())
 
@@ -29,6 +29,7 @@ def create_recipe():
     if err:
         body, status = err
         return jsonify(body), status
+    cache.delete("recipes_list")
     return jsonify(recipe), 201
 
 
@@ -42,6 +43,7 @@ def update_recipe(recipe_id):
     if err:
         body, status = err
         return jsonify(body), status
+    cache.delete("recipes_list")
     return jsonify(recipe)
 
 
@@ -54,4 +56,5 @@ def delete_recipe(recipe_id):
     if err:
         body, status = err
         return jsonify(body), status
+    cache.delete("recipes_list")
     return "", 204
