@@ -54,7 +54,7 @@ def update_recipe(recipe_id: int, data: dict | None, user_id: int, user_role: st
     if recipe is None:
         return None, ({"error": "recipe not found"}, 404)
 
-    if recipe.user.id != user_id and user_role != "admin":
+    if recipe.owner_id != user_id and user_role != "admin":
         return None, ({"error": "forbidden", "message": "You cannot modify this recipe"}, 403)
 
     if not data:
@@ -86,7 +86,7 @@ def delete_recipe(recipe_id: int, user_id: int, user_role: str):
     if recipe is None:
         return ({"error": "recipe not found"}, 404)
 
-    if recipe.user.id != user_id and user_role != "admin":
+    if recipe.owner_id != user_id and user_role != "admin":
         return ({"error": "forbidden", "message": "You cannot modify this recipe"}, 403)
 
     db.session.delete(recipe)
