@@ -44,3 +44,7 @@ Threads did not speed up pure-Python CPU work (and were slightly slower due to t
 
 ### Interpretation
 Sync baseline (3 calls) = `3.041 s`, async sequential = `3.048 s`, async concurrent (`asyncio.gather`) = `1.011 s`; overlapping the 3 independent HTTP waits cuts total time by ~3x.
+
+## Bounded Timeouts (`async_lab/timeouts.py`)
+
+In `timeouts.py` I used a `0.8`-second timeout so the script always finishes in about `0.8` seconds even if the slow service hangs, trading away slow-but-successful responses that would have arrived after `0.8` seconds for predictable responsiveness.
