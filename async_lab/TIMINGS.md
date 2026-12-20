@@ -31,3 +31,8 @@ Threads dramatically reduced total time for 3 and 5 calls because all HTTP reque
 
 ### Interpretation
 Threads did not speed up pure-Python CPU work (and were slightly slower due to thread overhead) because CPython's GIL allows only one thread to execute Python bytecode at a time.
+
+## Event Loop Stall vs. Healthy (`async_lab/event_loop.py`)
+
+- **Healthy (`await asyncio.sleep(1)`):** `1.002 s` — interleaved output (`A1, B1, A2, B2`)
+- **Stalled (`time.sleep(1)` in `task_a`):** `2.007 s` — sequential output (`A1, A2, B1, B2`)
