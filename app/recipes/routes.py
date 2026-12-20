@@ -58,3 +58,25 @@ def delete_recipe(recipe_id):
         return jsonify(body), status
     cache.delete("recipes_list")
     return "", 204
+
+
+@recipes_bp.get("/recipes/<int:recipe_id>/ratings")
+def list_recipe_ratings(recipe_id):
+    ratings, err = recipes_service.list_recipe_ratings(recipe_id)
+    if err:
+        body, status = err
+        return jsonify(body), status
+    return jsonify(ratings), 200
+
+
+@recipes_bp.post("/recipes/<int:recipe_id>/ratings")
+@require_auth
+def create_recipe_rating(recipe_id):
+    data = request.get_json(silent=True)
+    rating, err = recipes_service.create_recipe_rating(
+        recipe_id, data, g.current_user_id
+    )
+    if err:
+        body, status = err
+        return jsonify(body), status
+    return jsonify(rating), 201

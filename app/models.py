@@ -11,6 +11,7 @@ class User(db.Model):
     role = db.Column(db.Text, nullable=False, default="user")
 
     recipes = db.relationship("Recipe", back_populates="user")
+    ratings = db.relationship("Rating", back_populates="user")
 
 
 class Recipe(db.Model):
@@ -25,3 +26,17 @@ class Recipe(db.Model):
     owner_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
     user = db.relationship("User", back_populates="recipes")
+    ratings = db.relationship("Rating", back_populates="recipe")
+
+
+class Rating(db.Model):
+    __tablename__ = "ratings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    score = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text, nullable=False, default="")
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    recipe_id = db.Column(db.Integer, db.ForeignKey("recipes.id"), nullable=False)
+
+    user = db.relationship("User", back_populates="ratings")
+    recipe = db.relationship("Recipe", back_populates="ratings")
