@@ -36,3 +36,4 @@ Werkzeug==3.1.9
 Flask-Caching
 Flask-Limiter==4.1.1
 httpx
+flask[async]

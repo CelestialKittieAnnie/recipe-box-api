@@ -1,7 +1,11 @@
-from flask import g, jsonify, request
+import asyncio
+
+from flask import current_app, g, jsonify, request
+import httpx
 
 from app.auth.decorators import require_auth
 from app.extensions import cache
+from app.models import Recipe
 from app.recipes import recipes_bp
 from app.recipes import service as recipes_service
 
@@ -80,3 +84,17 @@ def create_recipe_rating(recipe_id):
         body, status = err
         return jsonify(body), status
     return jsonify(rating), 201
+
+
+@recipes_bp.get("/recipes/async-slow")
+async def async_slow():
+    first_recipe = Recipe.query.first()
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    ingredients = ["rice", "milk", "apple"]
+    async with httpx.AsyncClient() as client:
+        tasks = [client.get(f"{base_url}/nutrition/{item}") for item in ingredients]
+        responses = await asyncio.gather(*tasks)
+    return jsonify({
+        "first_recipe": first_recipe.title if first_recipe else None,
+        "nutrition": [r.json() for r in responses],
+    }), 200
