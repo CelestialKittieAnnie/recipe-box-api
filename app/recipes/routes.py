@@ -11,6 +11,7 @@ from app.recipes import service as recipes_service
 
 
 @recipes_bp.get("/recipes")
+@require_auth
 @cache.cached(timeout=60, key_prefix="recipes_list")
 def list_recipes():
     return jsonify(recipes_service.list_recipes())
