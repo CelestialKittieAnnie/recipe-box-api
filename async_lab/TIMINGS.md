@@ -36,3 +36,11 @@ Threads did not speed up pure-Python CPU work (and were slightly slower due to t
 
 - **Healthy (`await asyncio.sleep(1)`):** `1.002 s` — interleaved output (`A1, B1, A2, B2`)
 - **Stalled (`time.sleep(1)` in `task_a`):** `2.007 s` — sequential output (`A1, A2, B1, B2`)
+
+## Async HTTP with `httpx.AsyncClient` (`async_lab/async_http.py`)
+
+- **2026-12-20 — `async_http.py` (sequential awaits), 3 calls:** `3.048 s`
+- **2026-12-20 — `async_http.py` (`asyncio.gather` concurrent), 3 calls:** `1.011 s`
+
+### Interpretation
+Sync baseline (3 calls) = `3.041 s`, async sequential = `3.048 s`, async concurrent (`asyncio.gather`) = `1.011 s`; overlapping the 3 independent HTTP waits cuts total time by ~3x.
