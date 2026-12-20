@@ -14,3 +14,20 @@
 
 ### Interpretation
 Total time grows roughly linearly with the number of sequential calls, because each call blocks on the ~1s `slow-service` delay before the next call starts.
+
+## Threaded I/O (`async_lab/threaded_io.py`)
+
+- **1 call threaded:** `1.043 s` (vs `1.036 s` sequential)
+- **3 calls threaded:** `1.049 s` (vs `3.041 s` sequential)
+- **5 calls threaded:** `1.135 s` (vs `5.054 s` sequential)
+
+### Interpretation
+Threads dramatically reduced total time for 3 and 5 calls because all HTTP requests waited on network I/O concurrently instead of sequentially.
+
+## CPU-Bound Pure Python (`async_lab/cpu_threads.py`)
+
+- **Sequential CPU (4 tasks):** `0.788 s`
+- **Threaded CPU (4 tasks, `max_workers=4`):** `0.819 s`
+
+### Interpretation
+Threads did not speed up pure-Python CPU work (and were slightly slower due to thread overhead) because CPython's GIL allows only one thread to execute Python bytecode at a time.
