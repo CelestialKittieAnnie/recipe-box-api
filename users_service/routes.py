@@ -63,3 +63,21 @@ def login():
     }
     token = jwt.encode(payload, os.environ["JWT_SECRET"], algorithm="HS256")
     return jsonify({"token": token}), 200
+
+
+@users_bp.get("/me")
+def me():
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer ") or len(auth_header.split(" ", 1)) < 2:
+        return jsonify({"error": "unauthorized"}), 401
+    token = auth_header.split(" ", 1)[1]
+    try:
+        payload = jwt.decode(token, os.environ["JWT_SECRET"], algorithms=["HS256"])
+        user_id = int(payload["sub"])
+    except jwt.InvalidTokenError:
+        return jsonify({"error": "unauthorized"}), 401
+
+    user = User.query.filter_by(id=user_id).first()
+    if user is None:
+        return jsonify({"error": "not_found"}), 404
+    return jsonify({"id": user.id, "username": user.username, "email": user.email, "role": user.role}), 200
