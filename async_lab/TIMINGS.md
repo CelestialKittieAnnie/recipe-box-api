@@ -48,3 +48,9 @@ Sync baseline (3 calls) = `3.041 s`, async sequential = `3.048 s`, async concurr
 ## Bounded Timeouts (`async_lab/timeouts.py`)
 
 In `timeouts.py` I used a `0.8`-second timeout so the script always finishes in about `0.8` seconds even if the slow service hangs, trading away slow-but-successful responses that would have arrived after `0.8` seconds for predictable responsiveness.
+
+## Challenge: `GET /recipes/async-nutrition` (3 outbound calls, `1.5s` timeout)
+
+- **Sequential baseline (`sync_baseline.py`, 3 calls):** `3.041 s`
+- **Concurrent (`GET /recipes/async-nutrition`, service up, 3 calls):** `1.057 s` (`fallback: false`, real data returned)
+- **Concurrent (`GET /recipes/async-nutrition`, service down):** `0.011 s` — immediate connection failure caught by `httpx.HTTPError`, returned `{"fallback": true, "nutrition": [], "reason": "slow service unavailable"}` (well under the `1.5s` timeout).

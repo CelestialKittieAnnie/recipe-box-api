@@ -8,3 +8,9 @@ If the workload is **I/O-bound** with a moderate number of independent blocking 
 
 ## 3. Asynchronous (`httpx.AsyncClient` + `asyncio.gather`)
 If the workload is **I/O-bound outbound HTTP** where we can fire several independent calls (or high-concurrency I/O) → I choose **async + `asyncio.gather`** (3 calls: `1.011s` concurrent vs `3.048s` async sequential and `3.041s` sync baseline), because overlapping waits cuts total time to ~the single slowest call without OS thread overhead. I reject **synchronous** and **async-sequential** because they serialize waits unnecessarily.
+
+## 4. `GET /recipes/async-nutrition` Endpoint Justification
+- **Workload:** 3 independent outbound I/O-bound HTTP calls to the slow nutrition service.
+- **Why synchronous was rejected:** It would wait for each call one by one (`~3.041s`, sum of all call latencies).
+- **Why threads were rejected:** Threads add pool/synchronization overhead, there is no CPU-bound work here, and we already have async Flask + `httpx.AsyncClient` wired up.
+- **Why async was chosen:** `asyncio.gather` + `httpx.AsyncClient` overlaps the 3 outbound waits so they finish in `1.057s`, and `asyncio.wait_for(..., timeout=1.5)` bounds latency with a clear fallback if the service hangs or is unavailable.

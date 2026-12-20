@@ -98,3 +98,32 @@ async def async_slow():
         "first_recipe": first_recipe.title if first_recipe else None,
         "nutrition": [r.json() for r in responses],
     }), 200
+
+
+@recipes_bp.get("/recipes/async-nutrition")
+async def async_nutrition():
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    ingredients = ["rice", "milk", "apple"]
+    timeout_seconds = 1.5
+    try:
+        async with httpx.AsyncClient() as client:
+            tasks = [client.get(f"{base_url}/nutrition/{item}") for item in ingredients]
+            responses = await asyncio.wait_for(
+                asyncio.gather(*tasks), timeout=timeout_seconds
+            )
+        return jsonify({
+            "nutrition": [r.json() for r in responses],
+            "fallback": False,
+        }), 200
+    except asyncio.TimeoutError:
+        return jsonify({
+            "nutrition": [],
+            "fallback": True,
+            "reason": "slow service timeout",
+        }), 200
+    except httpx.HTTPError:
+        return jsonify({
+            "nutrition": [],
+            "fallback": True,
+            "reason": "slow service unavailable",
+        }), 200
